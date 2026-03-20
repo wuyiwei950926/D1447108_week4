@@ -1,0 +1,534 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Country Explorer 國家探索頁</title>
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+  </script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3250;
+      --accent: #6c8ef5;
+      --accent2: #f5c842;
+      --text: #e8eaf6;
+      --text-dim: #8b92b8;
+      --red: #f06292;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #3344dd, #11b7d8);
+      padding: 28px 20px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 38px;
+      margin-bottom: 10px;
+    }
+
+    header p {
+      color: rgba(255,255,255,0.9);
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .search-bar {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    input, button {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+    }
+
+    input {
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+
+    button {
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+    }
+
+    button:hover {
+      filter: brightness(1.08);
+    }
+
+    .status {
+      margin-bottom: 18px;
+      color: var(--text-dim);
+      font-size: 14px;
+    }
+
+    .error {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .card-body {
+      padding: 18px;
+    }
+
+    .country-main {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .flag {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: white;
+    }
+
+    .country-title {
+      font-size: 30px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .meta-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .meta-item {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .meta-label {
+      color: var(--accent2);
+      font-weight: 700;
+      min-width: 72px;
+    }
+
+    #map {
+      height: 420px;
+      width: 100%;
+    }
+
+    .weather-box {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .weather-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .weather-item .label {
+      color: var(--text-dim);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .weather-item .value {
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .animal-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .animal-item {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .animal-item h4 {
+      color: var(--accent);
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .animal-item p {
+      color: var(--text-dim);
+      font-size: 13px;
+      line-height: 1.6;
+      margin-bottom: 8px;
+    }
+
+    .animal-item a {
+      color: var(--accent2);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .hint {
+      color: var(--text-dim);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .search-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .country-main {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🌍 Country Explorer</h1>
+    <p>輸入國家名稱，整合顯示國家資訊、地圖、首都天氣，以及該國相關動物搜尋結果。</p>
+  </header>
+
+  <main class="container">
+    <div class="search-bar">
+      <input id="countryInput" type="text" placeholder="輸入國家，例如 Taiwan / Japan / Australia / Madagascar">
+      <button id="searchBtn">搜尋</button>
+      <button id="demoBtn">示範：Madagascar</button>
+    </div>
+
+    <div id="status" class="status">請先輸入國家名稱開始查詢。</div>
+
+    <div class="grid">
+      <section class="card">
+        <div class="card-header">國家資訊</div>
+        <div class="card-body" id="countryInfo">
+          <p class="hint">這裡會顯示國旗、首都、地區、人口、語言與座標。</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">首都目前天氣</div>
+        <div class="card-body" id="weatherInfo">
+          <p class="hint">這裡會顯示溫度、風速、時間與天氣代碼。</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">地圖</div>
+        <div class="card-body" style="padding:0;">
+          <div id="map"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">特有動物 / 野生動物搜尋結果</div>
+        <div class="card-body" id="animalInfo">
+          <p class="hint">這裡會從 Wikipedia 搜尋該國家與 endemic animals / wildlife 相關條目。</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let map = L.map('map').setView([20, 0], 2);
+    let marker = null;
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const countryInput = document.getElementById('countryInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const demoBtn = document.getElementById('demoBtn');
+    const statusBox = document.getElementById('status');
+    const countryInfo = document.getElementById('countryInfo');
+    const weatherInfo = document.getElementById('weatherInfo');
+    const animalInfo = document.getElementById('animalInfo');
+
+    searchBtn.addEventListener('click', () => {
+      const name = countryInput.value.trim();
+      if (!name) {
+        setStatus('請先輸入國家名稱。', true);
+        return;
+      }
+      loadCountryExplorer(name);
+    });
+
+    demoBtn.addEventListener('click', () => {
+      countryInput.value = 'Madagascar';
+      loadCountryExplorer('Madagascar');
+    });
+
+    countryInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        searchBtn.click();
+      }
+    });
+
+    function setStatus(message, isError = false) {
+      statusBox.textContent = message;
+      statusBox.className = isError ? 'status error' : 'status';
+    }
+
+    async function loadCountryExplorer(countryName) {
+      try {
+        setStatus(`正在查詢 ${countryName} 的資料...`);
+        countryInfo.innerHTML = '<p class="hint">載入中...</p>';
+        weatherInfo.innerHTML = '<p class="hint">載入中...</p>';
+        animalInfo.innerHTML = '<p class="hint">載入中...</p>';
+
+        const country = await fetchCountry(countryName);
+        renderCountry(country);
+
+        const [lat, lon] = country.latlng || [0, 0];
+        updateMap(lat, lon, country.name.common);
+
+        const capital = country.capital?.[0] || country.name.common;
+        const weatherGeo = await fetchGeo(capital, country.cca2);
+        const weather = await fetchWeather(weatherGeo.latitude, weatherGeo.longitude);
+        renderWeather(capital, weatherGeo, weather);
+
+        const animals = await fetchAnimalArticles(country.name.common);
+        renderAnimals(country.name.common, animals);
+
+        setStatus(`已完成 ${country.name.common} 的查詢。`);
+      } catch (err) {
+        console.error(err);
+        setStatus(`查詢失敗：${err.message}`, true);
+      }
+    }
+
+    async function fetchCountry(countryName) {
+      const url = `https://restcountries.com/v3.1/name/${encodeURIComponent(countryName)}?fullText=false`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('找不到這個國家的資料');
+      const data = await res.json();
+      if (!Array.isArray(data) || data.length === 0) {
+        throw new Error('REST Countries 沒有回傳資料');
+      }
+      return data[0];
+    }
+
+    async function fetchGeo(city, countryCode) {
+      const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=5&language=zh&format=json&countryCode=${encodeURIComponent(countryCode)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('地理編碼查詢失敗');
+      const data = await res.json();
+      if (!data.results || data.results.length === 0) {
+        throw new Error('找不到首都的座標');
+      }
+      return data.results[0];
+    }
+
+    async function fetchWeather(lat, lon) {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,weather_code,is_day&timezone=auto`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('天氣 API 查詢失敗');
+      const data = await res.json();
+      if (!data.current) throw new Error('天氣資料格式不正確');
+      return data.current;
+    }
+
+    async function fetchAnimalArticles(countryName) {
+      const keyword = `${countryName} endemic animals wildlife`;
+      const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(keyword)}&format=json&origin=*`;
+
+      const res = await fetch(searchUrl);
+      if (!res.ok) throw new Error('動物搜尋失敗');
+
+      const data = await res.json();
+      const hits = data?.query?.search?.slice(0, 5) || [];
+
+      const details = await Promise.all(
+        hits.map(async (item) => {
+          const title = item.title;
+          const summaryUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`;
+          try {
+            const r = await fetch(summaryUrl);
+            if (!r.ok) {
+              return {
+                title,
+                extract: stripHtml(item.snippet),
+                link: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`
+              };
+            }
+            const detail = await r.json();
+            return {
+              title: detail.title || title,
+              extract: detail.extract || stripHtml(item.snippet),
+              link: detail.content_urls?.desktop?.page || `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`
+            };
+          } catch {
+            return {
+              title,
+              extract: stripHtml(item.snippet),
+              link: `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`
+            };
+          }
+        })
+      );
+
+      return details;
+    }
+
+    function renderCountry(country) {
+      const languages = country.languages ? Object.values(country.languages).join('、') : '無資料';
+      const currencies = country.currencies
+        ? Object.values(country.currencies).map(c => `${c.name} (${c.symbol || ''})`).join('、')
+        : '無資料';
+
+      countryInfo.innerHTML = `
+        <div class="country-main">
+          <img class="flag" src="${country.flags?.png || ''}" alt="${country.name.common} flag">
+          <div>
+            <div class="country-title">${country.name.common}</div>
+            <div style="color: var(--text-dim); font-size: 15px;">${country.name.official || ''}</div>
+            <div class="meta-list">
+              <div class="meta-item"><span class="meta-label">首都</span><span>${country.capital?.[0] || '無資料'}</span></div>
+              <div class="meta-item"><span class="meta-label">洲別</span><span>${country.region || '無資料'} / ${country.subregion || ''}</span></div>
+              <div class="meta-item"><span class="meta-label">人口</span><span>${(country.population || 0).toLocaleString()}</span></div>
+              <div class="meta-item"><span class="meta-label">語言</span><span>${languages}</span></div>
+              <div class="meta-item"><span class="meta-label">貨幣</span><span>${currencies}</span></div>
+              <div class="meta-item"><span class="meta-label">座標</span><span>${country.latlng?.join(', ') || '無資料'}</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWeather(capital, geo, current) {
+      weatherInfo.innerHTML = `
+        <div style="margin-bottom: 14px; color: var(--text-dim); line-height: 1.6;">
+          查詢城市：<strong style="color: var(--text)">${capital}</strong><br>
+          座標：${geo.latitude}, ${geo.longitude}
+        </div>
+        <div class="weather-box">
+          <div class="weather-item">
+            <div class="label">溫度</div>
+            <div class="value">${current.temperature_2m}°C</div>
+          </div>
+          <div class="weather-item">
+            <div class="label">風速</div>
+            <div class="value">${current.wind_speed_10m} km/h</div>
+          </div>
+          <div class="weather-item">
+            <div class="label">天氣代碼</div>
+            <div class="value">${current.weather_code}</div>
+          </div>
+          <div class="weather-item">
+            <div class="label">查詢時間</div>
+            <div class="value" style="font-size: 16px;">${current.time}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAnimals(countryName, animals) {
+      if (!animals.length) {
+        animalInfo.innerHTML = `<p class="hint">找不到 ${countryName} 的相關動物條目。</p>`;
+        return;
+      }
+
+      animalInfo.innerHTML = `
+        <div class="animal-list">
+          ${animals.map(item => `
+            <article class="animal-item">
+              <h4>${item.title}</h4>
+              <p>${item.extract || '無摘要'}</p>
+              <a href="${item.link}" target="_blank">查看 Wikipedia 條目</a>
+            </article>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function updateMap(lat, lon, name) {
+      map.setView([lat, lon], 5);
+
+      if (marker) {
+        marker.remove();
+      }
+
+      marker = L.marker([lat, lon]).addTo(map);
+      marker.bindPopup(`<strong>${name}</strong><br>Lat: ${lat}<br>Lon: ${lon}`).openPopup();
+    }
+
+    function stripHtml(text) {
+      const div = document.createElement('div');
+      div.innerHTML = text;
+      return div.textContent || div.innerText || '';
+    }
+
+    loadCountryExplorer('Taiwan');
+  </script>
+</body>
+</html>
